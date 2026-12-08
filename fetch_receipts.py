@@ -239,24 +239,27 @@ def load_or_login() -> KauflandApi:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", default="receipts")
-    ap.add_argument("--since", default=None)
+    ap.add_argument("--full", action="store_true", help="re-scan the full history instead of stopping at known receipts")
     args = ap.parse_args()
 
     from render_app_pdf import render
 
     api = load_or_login()
     out = Path(args.output)
-    count = skipped = 0
+    # IDs already on disk (list API returns newest first, so we can stop at the first known one)
+    known = {p.name.split("_", 1)[1].removesuffix(".json") for p in out.rglob("*.json")} if out.exists() else set()
+    count = 0
     for t in api.iter_receipts():
+        tid = str(t["id"]).strip()
+        if tid in known and not args.full:
+            break  # list is newest-first: everything older is already on disk
+        known.add(tid)
         ts = t.get("timestamp", "")
         day = ts[:10] if ts else "unknown"
         month = day[:7] if day != "unknown" else "unknown"
         d = out / month / day
-        jf = d / f"{day}_{t['id']}.json"
-        pdf = d / f"{day}_{t['id']}_app.pdf"
-        if jf.exists() and pdf.exists():
-            skipped += 1
-            continue
+        jf = d / f"{day}_{tid}.json"
+        pdf = d / f"{day}_{tid}_app.pdf"
         d.mkdir(parents=True, exist_ok=True)
         jf.write_text(json.dumps(t, ensure_ascii=False, indent=1))
         try:
@@ -264,7 +267,7 @@ def main() -> None:
         except Exception as e:
             print(f"render failed for {t['id']}: {e}", file=sys.stderr)
         count += 1
-    print(f"Fetched {count} new, skipped {skipped} existing → {out}/")
+    print(f"Fetched {count} new, {len(known) - count} already on disk → {out}/")
 
 
 if __name__ == "__main__":
