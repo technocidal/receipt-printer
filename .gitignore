@@ -1,4 +1,4 @@
-*.zip
-.venv/
+auth.json
+receipts/
+out.pdf
 __pycache__/
-*.pdf

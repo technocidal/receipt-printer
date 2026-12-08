@@ -1,0 +1,6 @@
+pymupdf
+requests
+playwright
+qrcode
+python-barcode
+pillow
