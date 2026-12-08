@@ -246,21 +246,25 @@ def main() -> None:
 
     api = load_or_login()
     out = Path(args.output)
-    count = 0
+    count = skipped = 0
     for t in api.iter_receipts():
         ts = t.get("timestamp", "")
         day = ts[:10] if ts else "unknown"
         month = day[:7] if day != "unknown" else "unknown"
         d = out / month / day
-        d.mkdir(parents=True, exist_ok=True)
         jf = d / f"{day}_{t['id']}.json"
+        pdf = d / f"{day}_{t['id']}_app.pdf"
+        if jf.exists() and pdf.exists():
+            skipped += 1
+            continue
+        d.mkdir(parents=True, exist_ok=True)
         jf.write_text(json.dumps(t, ensure_ascii=False, indent=1))
         try:
-            render(str(jf), str(d / f"{day}_{t['id']}_app.pdf"))
+            render(str(jf), str(pdf))
         except Exception as e:
             print(f"render failed for {t['id']}: {e}", file=sys.stderr)
         count += 1
-    print(f"Fetched {count} receipts into {out}/")
+    print(f"Fetched {count} new, skipped {skipped} existing → {out}/")
 
 
 if __name__ == "__main__":
