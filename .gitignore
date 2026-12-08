@@ -1,4 +1,6 @@
 auth.json
 receipts/
-out.pdf
+*.pdf
+*.zip
+.DS_Store
 __pycache__/
